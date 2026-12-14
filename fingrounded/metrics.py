@@ -39,3 +39,22 @@ def paired_bootstrap(a: np.ndarray, b: np.ndarray, n: int = 10_000, seed: int = 
     means = d[idx].mean(axis=1)
     lo, hi = np.percentile(means, [2.5, 97.5])
     return float(d.mean()), float(lo), float(hi), float((means <= 0).mean())
+
+
+def cluster_paired_bootstrap(a: np.ndarray, b: np.ndarray, groups: list[str], n: int = 10_000,
+                             seed: int = 0) -> tuple[float, float, float, float]:
+    """Paired bootstrap that resamples whole companies, not single questions.
+
+    Questions about the same filing are correlated (same layout, same vocabulary),
+    so resampling questions independently understates the variance.
+    """
+    rng = np.random.default_rng(seed)
+    d = a - b
+    uniq = sorted(set(groups))
+    g_idx = [np.array([i for i, g in enumerate(groups) if g == u]) for u in uniq]
+    sums = np.array([d[ix].sum() for ix in g_idx])
+    counts = np.array([len(ix) for ix in g_idx])
+    pick = rng.integers(0, len(uniq), size=(n, len(uniq)))
+    means = sums[pick].sum(axis=1) / counts[pick].sum(axis=1)
+    lo, hi = np.percentile(means, [2.5, 97.5])
+    return float(d.mean()), float(lo), float(hi), float((means <= 0).mean())

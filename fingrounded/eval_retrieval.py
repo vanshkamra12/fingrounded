@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from .data import company_split, load_pages, load_questions, parse_pdfs
-from .metrics import bootstrap_ci, doc_hit_at_k, full_recall_at_k, hit_at_k, paired_bootstrap, reciprocal_rank
+from .metrics import bootstrap_ci, cluster_paired_bootstrap, doc_hit_at_k, full_recall_at_k, hit_at_k, paired_bootstrap, reciprocal_rank
 from .retrieval import Retrievers
 from .router import FilingRouter
 
@@ -85,8 +85,12 @@ def main() -> None:
         for method in Retrievers.METHODS[1:] + (Retrievers.SHARED_ONLY if scope == "shared" else []):
             d, lo, hi, p = paired_bootstrap(per_q[(scope, method)]["hit@5"][test_mask],
                                             per_q[(scope, "bm25")]["hit@5"][test_mask])
+            groups = [q.company for q in qs if q.company in test_c]
+            _, clo, chi, cp = cluster_paired_bootstrap(per_q[(scope, method)]["hit@5"][test_mask],
+                                                       per_q[(scope, "bm25")]["hit@5"][test_mask], groups)
             report["significance_test_split"][f"{scope}:{method}-vs-bm25:hit@5"] = {
-                "diff": d, "ci95": [lo, hi], "p_not_better": p}
+                "diff": d, "ci95": [lo, hi], "p_not_better": p,
+                "company_cluster_ci95": [clo, chi], "company_cluster_p_not_better": cp}
 
     # Breakdown by question type for single-doc, all questions
     report["by_type_single_doc_hit@5"] = {}
@@ -112,7 +116,9 @@ def print_table(report: dict) -> None:
                       f"{r['hit@10']:>8.3f}{r['mrr']:>7.3f}{r['doc_hit@5']:>7.3f}   [{lo:.3f}, {hi:.3f}]")
     print("\npaired bootstrap on held-out companies (hit@5 vs bm25):")
     for k, v in report["significance_test_split"].items():
-        print(f"  {k:<45} diff {v['diff']:+.3f}  CI [{v['ci95'][0]:+.3f}, {v['ci95'][1]:+.3f}]  p={v['p_not_better']:.3f}")
+        print(f"  {k:<45} diff {v['diff']:+.3f}  question CI [{v['ci95'][0]:+.3f}, {v['ci95'][1]:+.3f}]"
+              f"  company-cluster CI [{v['company_cluster_ci95'][0]:+.3f}, {v['company_cluster_ci95'][1]:+.3f}]"
+              f"  p={v['company_cluster_p_not_better']:.3f}")
 
 
 if __name__ == "__main__":

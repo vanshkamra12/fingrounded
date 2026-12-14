@@ -25,7 +25,7 @@ question ──► filing router ──► page retrieval ──► LLM reader �
 Two design choices keep the numbers honest:
 
 * **Held-out companies.** The 32 companies are split 50/50 by a fixed hash into dev and test. Results are reported on all questions and on the test half. Because the split is by company, a test company's filings never appear in dev.
-* **Paired bootstrap.** With 71 test questions, differences of a few points are noise. Every method is compared with BM25 on the same questions using 10,000 bootstrap resamples, and 95% CIs are reported.
+* **Company-level paired bootstrap.** With 71 test questions from 16 companies, differences of a few points are noise. Questions about the same filing are correlated, so each method is compared with BM25 on the same questions by resampling whole companies (10,000 resamples). That gives wider, more honest 95% CIs than resampling single questions; both are written to `results/retrieval_results.json`.
 
 ## Retrieval results (measured)
 
@@ -40,7 +40,7 @@ Two design choices keep the numbers honest:
 | BM25 + financial glossary | 60.7% | **63.4%** | 52.1–74.6 |
 | Hybrid (RRF) + glossary | **61.3%** | 62.0% | 50.7–73.2 |
 
-On held-out companies, the glossary adds **+22.5 points** of hit@5 over BM25 (paired bootstrap CI +12.7 to +32.4). MRR goes from 0.31 to 0.46.
+On held-out companies, the glossary adds **+22.5 points** of hit@5 over BM25 (company-level bootstrap CI +11.3 to +37.7). MRR goes from 0.31 to 0.46.
 
 **Shared store** (search all 84 filings at once, which is the realistic setting):
 
@@ -51,7 +51,7 @@ On held-out companies, the glossary adds **+22.5 points** of hit@5 over BM25 (pa
 | Hybrid + glossary | 20.0% | 32.4% | 62.0% |
 | **Filing router → hybrid + glossary** | **54.7%** | **56.3%** | 91.5% |
 
-Routing first adds **+35.2 points** over BM25 on held-out companies (CI +22.5 to +47.9).
+Routing first adds **+35.2 points** over BM25 on held-out companies (company-level CI +21.4 to +52.2).
 
 ### What the results say
 
@@ -99,10 +99,12 @@ fingrounded/
 
 ## Limitations
 
-* **Small sample.** 150 questions; held-out CIs are roughly ±11 points. Only differences whose paired CI excludes zero are claimed.
+* **Small sample.** 150 questions from 32 companies; company-level CIs on differences are roughly ±13 points. Only differences whose paired CI excludes zero are claimed.
 * **Router rules were refined after looking at errors.** That covered quarter formats like "Q22023" and the "JnJ" short name, and used all 150 questions, so routing accuracy is optimistic. The glossary was written from accounting definitions and was not tuned on the test companies.
 * **No dense retrieval yet.** The build environment could not download embedding models, so dense and hybrid-dense retrieval is the obvious next comparison.
 * **Page alignment.** Gold page numbers come from FinanceBench's own PDF extraction. PyMuPDF splits a few pages differently, which costs a small amount of recall for every method equally.
+* **Page hits are not answers.** Many questions need a calculation (DPO, capex/revenue), so retrieval hit@5 is an upper bound on what the reader can do, not answer accuracy.
+* **Year-shifted questions only move forward** (asked period ≥ filing year + 2). A backward shift would often still be answerable, because a 10-K includes two to three years of comparatives.
 * **The numeric matcher is lenient** about sign and units (×100, ×1000). Use the LLM judge for open-ended answers.
 
 ## Citation

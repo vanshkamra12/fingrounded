@@ -475,7 +475,12 @@
         -0.1267605633802817,
         0.04225352112676056
       ],
-      "p_not_better": 0.8577
+      "p_not_better": 0.8577,
+      "company_cluster_ci95": [
+        -0.14492753623188406,
+        0.06897749042145576
+      ],
+      "company_cluster_p_not_better": 0.7974
     },
     "single-doc:bm25+glossary-vs-bm25:hit@5": {
       "diff": 0.22535211267605634,
@@ -483,7 +488,12 @@
         0.1267605633802817,
         0.323943661971831
       ],
-      "p_not_better": 0.0
+      "p_not_better": 0.0,
+      "company_cluster_ci95": [
+        0.11267605633802817,
+        0.37735849056603776
+      ],
+      "company_cluster_p_not_better": 0.0
     },
     "single-doc:tfidf+glossary-vs-bm25:hit@5": {
       "diff": 0.18309859154929578,
@@ -491,7 +501,12 @@
         0.07042253521126761,
         0.30985915492957744
       ],
-      "p_not_better": 0.0009
+      "p_not_better": 0.0009,
+      "company_cluster_ci95": [
+        0.057971014492753624,
+        0.3220338983050847
+      ],
+      "company_cluster_p_not_better": 0.003
     },
     "single-doc:hybrid+glossary-vs-bm25:hit@5": {
       "diff": 0.2112676056338028,
@@ -499,7 +514,12 @@
         0.09859154929577464,
         0.323943661971831
       ],
-      "p_not_better": 0.0001
+      "p_not_better": 0.0001,
+      "company_cluster_ci95": [
+        0.075,
+        0.37254901960784315
+      ],
+      "company_cluster_p_not_better": 0.0014
     },
     "shared:tfidf-vs-bm25:hit@5": {
       "diff": -0.028169014084507043,
@@ -507,7 +527,12 @@
         -0.11267605633802817,
         0.04225352112676056
       ],
-      "p_not_better": 0.8104
+      "p_not_better": 0.8104,
+      "company_cluster_ci95": [
+        -0.08197282730743317,
+        0.046875
+      ],
+      "company_cluster_p_not_better": 0.8534
     },
     "shared:bm25+glossary-vs-bm25:hit@5": {
       "diff": 0.07042253521126761,
@@ -515,7 +540,12 @@
         -0.014084507042253521,
         0.15492957746478872
       ],
-      "p_not_better": 0.0555
+      "p_not_better": 0.0555,
+      "company_cluster_ci95": [
+        0.0,
+        0.15943478260869542
+      ],
+      "company_cluster_p_not_better": 0.0426
     },
     "shared:tfidf+glossary-vs-bm25:hit@5": {
       "diff": -0.014084507042253521,
@@ -523,7 +553,12 @@
         -0.09859154929577464,
         0.07042253521126761
       ],
-      "p_not_better": 0.6713
+      "p_not_better": 0.6713,
+      "company_cluster_ci95": [
+        -0.08,
+        0.06521739130434782
+      ],
+      "company_cluster_p_not_better": 0.7089
     },
     "shared:hybrid+glossary-vs-bm25:hit@5": {
       "diff": 0.11267605633802817,
@@ -531,7 +566,12 @@
         0.028169014084507043,
         0.2112676056338028
       ],
-      "p_not_better": 0.0085
+      "p_not_better": 0.0085,
+      "company_cluster_ci95": [
+        0.023802521008403365,
+        0.23915217391304316
+      ],
+      "company_cluster_p_not_better": 0.008
     },
     "shared:routed+hybrid+glossary-vs-bm25:hit@5": {
       "diff": 0.352112676056338,
@@ -539,7 +579,12 @@
         0.22535211267605634,
         0.4788732394366197
       ],
-      "p_not_better": 0.0
+      "p_not_better": 0.0,
+      "company_cluster_ci95": [
+        0.21428571428571427,
+        0.5217391304347826
+      ],
+      "company_cluster_p_not_better": 0.0
     }
   },
   "by_type_single_doc_hit@5": {
