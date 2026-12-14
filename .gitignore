@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+results/pages.jsonl
+results/*.judge.json
+.venv/
+financebench/
