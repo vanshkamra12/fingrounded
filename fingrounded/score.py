@@ -95,6 +95,11 @@ def main() -> None:
         recs = [json.loads(l) for l in Path(run).read_text().splitlines()]
         cache_path = Path(run).with_suffix(".judge.json")
         cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
+        failed = [r for r in recs if not str(r.get("raw", "")).strip()]
+        recs = [r for r in recs if str(r.get("raw", "")).strip()]
+        if failed:
+            print(f"{len(failed)} records have an empty model reply (failed API calls); excluded. "
+                  f"Rerun fingrounded.generate with --redo-failed to fill them.")
         by = defaultdict(lambda: defaultdict(list))
         for r in recs:
             c, p = r["condition"], r["pred"]
@@ -111,15 +116,22 @@ def main() -> None:
             if judge is not None and not abstained:
                 key = f"{r['condition']}|{r['qid']}"
                 if key not in cache:
-                    from .generate import parse_json
-                    out = judge("You grade answers to financial questions.",
-                                JUDGE.format(gold=r["gold"], pred=p["answer"] + " " + str(p.get("reasoning", "")),
-                                             question=r["question"]))
-                    cache[key] = bool(re.search(r'"correct"\s*:\s*true', out, re.I))
-                    cache_path.write_text(json.dumps(cache))
-                m["judge_acc"].append(float(cache[key]))
-            elif judge is not None:
-                m["judge_acc"].append(0.0)
+                    try:
+                        out = judge("You grade answers to financial questions.",
+                                    JUDGE.format(gold=r["gold"], pred=p["answer"] + " " + str(p.get("reasoning", "")),
+                                                 question=r["question"]))
+                    except Exception as e:  # quota exhausted: leave the rest ungraded
+                        print(f"judge stopped: {str(e)[:120]}")
+                        judge = None
+                        out = None
+                    if out and re.search(r'"correct"\s*:\s*(true|false)', out, re.I):
+                        cache[key] = bool(re.search(r'"correct"\s*:\s*true', out, re.I))
+                        cache_path.write_text(json.dumps(cache))
+                if key in cache:
+                    m["judge_acc_answered"].append(float(cache[key]))
+                    m["judge_acc_all"].append(float(cache[key]))
+            elif args.judge_model:
+                m["judge_acc_all"].append(0.0)  # an abstention on an answerable question counts as not correct
             if r["gold_pages"] and r["condition"] != "closed-book" and not abstained:
                 cited = set(r["cited_pages"])
                 gold = set(r["gold_pages"])
@@ -128,7 +140,7 @@ def main() -> None:
                     m["citation_precision"].append(len(cited & gold) / len(cited))
                 m["context_has_evidence"].append(float(bool(set(r["context_pages"]) & gold)))
 
-        cols = ["numeric_acc", "judge_acc", "citation_hit", "citation_precision", "context_has_evidence",
+        cols = ["numeric_acc", "judge_acc_all", "judge_acc_answered", "citation_hit", "citation_precision", "context_has_evidence",
                 "false_abstain", "abstain_on_unanswerable", "parse_error"]
         model = recs[0]["model"] if recs else "?"
         lines = [f"### {model}", "", "| condition | " + " | ".join(cols) + " |",

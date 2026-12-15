@@ -80,7 +80,8 @@ class LLM:
         from openai import OpenAI
         self.client = OpenAI(base_url=base_url, api_key=api_key or "none")
 
-    def __call__(self, system: str, user: str) -> str:
+    def __call__(self, system: str, user: str) -> str | None:
+        """Model reply text, or None if the call failed (never an empty string for a failure)."""
         if self.client is None:  # offline stub for tests: echoes the first number in the context
             nums = re.findall(r"\d[\d,]*\.?\d*", user.split("Question:")[0])
             return json.dumps({"answer": nums[0] if nums else "", "citations": [1] if nums else [],
@@ -96,9 +97,16 @@ class LLM:
                     messages=[{"role": "system", "content": system}, {"role": "user", "content": user}])
                 return r.choices[0].message.content or ""
             except Exception as e:  # rate limits / transient errors
-                print(f"  retry {attempt + 1}: {type(e).__name__}: {str(e)[:120]}")
+                msg = str(e)
+                print(f"  retry {attempt + 1}: {type(e).__name__}: {msg[:120]}")
+                if "exceeded your current quota" in msg and attempt >= 1:
+                    raise QuotaExhausted(msg[:200]) from e
                 time.sleep(min(60, 5 * 2 ** attempt))
-        return ""
+        return None
+
+
+class QuotaExhausted(RuntimeError):
+    """The provider's daily quota is used up; stop and resume later."""
 
 
 def main() -> None:
@@ -113,6 +121,8 @@ def main() -> None:
     ap.add_argument("--max-chars", type=int, default=6000, help="characters kept per page")
     ap.add_argument("--rpm", type=float, default=0, help="max requests per minute (free tiers)")
     ap.add_argument("--limit", type=int, default=0, help="only the first N questions (smoke test)")
+    ap.add_argument("--redo-failed", action="store_true",
+                    help="re-run records whose model reply is empty (failed API calls from older versions)")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
@@ -129,7 +139,13 @@ def main() -> None:
     out = Path(args.out)
     done = set()
     if out.exists():
-        done = {(r["qid"], r["condition"]) for r in map(json.loads, out.read_text().splitlines())}
+        recs = [json.loads(l) for l in out.read_text().splitlines()]
+        if args.redo_failed:
+            keep = [r for r in recs if str(r.get("raw", "")).strip()]
+            print(f"--redo-failed: dropping {len(recs) - len(keep)} records with an empty reply")
+            out.write_text("".join(json.dumps(r) + "\n" for r in keep))
+            recs = keep
+        done = {(r["qid"], r["condition"]) for r in recs}
 
     jobs: list[tuple[str, Question]] = []
     for c in args.conditions:
@@ -154,7 +170,14 @@ def main() -> None:
                 ctx = [by_id[p] for p in pids if p in by_id]
                 system, user = SYSTEM, build_prompt(q, ctx, args.max_chars)
             t = time.time()
-            raw = llm(system, user)
+            try:
+                raw = llm(system, user)
+            except QuotaExhausted as e:
+                print(f"\nDaily quota used up ({e}). Stopping; rerun the same command later to resume.")
+                break
+            if raw is None:
+                print(f"[{i + 1}/{len(jobs)}] {cond:<13} {q.qid:<28} -> API call failed; will retry on resume")
+                continue
             pred = parse_json(raw)
             cited = [ctx[c - 1].pid for c in pred["citations"] if 1 <= c <= len(ctx)]
             rec = {"qid": q.qid, "condition": cond, "question_type": q.question_type,
@@ -162,7 +185,7 @@ def main() -> None:
                    "gold_pages": [f"{q.doc_name}#{p}" for p in q.evidence_pages],
                    "context_pages": [p.pid for p in ctx], "pred": pred, "cited_pages": cited,
                    "raw": raw, "latency_s": round(time.time() - t, 2), "model": args.model}
-            f.write(json.dumps(rec) + "\n")
+            f.write(json.dumps(rec) + "\n")  # only successful calls are written
             f.flush()
             print(f"[{i + 1}/{len(jobs)}] {cond:<13} {q.qid:<28} -> {pred['answer'][:60]!r}")
 
