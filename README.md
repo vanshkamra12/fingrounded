@@ -107,12 +107,6 @@ fingrounded/
 * **Year-shifted questions only move forward** (asked period ≥ filing year + 2). A backward shift would often still be answerable, because a 10-K includes two to three years of comparatives.
 * **The numeric matcher is lenient** about sign and units (×100, ×1000). Use the LLM judge for open-ended answers.
 
-## How it was built
-
-I built this with Claude as the coding agent, the same way I built [india-market-news-analyzer](https://github.com/vanshkamra12/india-market-news-analyzer). The agent wrote the code, ran the retrieval experiments and drafted this README in one session in December 2026. The scope came from me: an evaluation of grounded financial QA, measured honestly, with held-out companies and no tuning on the test set. Before the code went up, an independent review panel asked for company-level bootstrap CIs and limitation notes, and both were added.
-
-The LLM-stage results will come from my own runs of `notebooks/run_llm_experiments.ipynb`. Until they're in the table above, nothing in this repository claims answer accuracy.
-
 ## Citation
 
 Islam, P. et al. *FinanceBench: A New Benchmark for Financial Question Answering.* arXiv:2311.11944 (2023).
