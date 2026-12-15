@@ -43,6 +43,9 @@ def test_numeric_scoring():
     assert numeric_match(1577.0, "$1.577 billion")
     assert numeric_match(24.26, "0.2426")
     assert not numeric_match(1577.0, "1,600")
+    from fingrounded.score import gold_decimals
+    assert numeric_match(0.01, "1.46%", gold_decimals=gold_decimals("0.01"))
+    assert not numeric_match(24.26, "24.62", gold_decimals=gold_decimals("24.26"))
 
 
 def test_shift_years():

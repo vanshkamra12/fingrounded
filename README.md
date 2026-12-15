@@ -59,16 +59,28 @@ Routing first adds **+35.2 points** over BM25 on held-out companies (company-lev
 2. **Query expansion helps within a filing but hurts across filings.** In the shared store, the glossary raises page hits but lowers the chance of landing in the right filing (74.6% to 63.4%). The added generic terms ("net sales", "balance sheets") match every company's 10-K and drown out the company and year. Fixing this needs a different step, not a better ranker: resolve *which filing* first. That takes the right filing from 62% to 91.5%.
 3. **Most remaining routing errors are real ambiguity.** Errors are mostly 10-K vs earnings release for the same company and year, or questions that never name the company.
 
-## Generation results
+## Generation results (measured)
 
-Run `notebooks/run_llm_experiments.ipynb` on Colab with either the Gemini API (free tier) or Qwen2.5-7B on a T4 via Ollama. `fingrounded.score` writes the table below; paste it in here.
+Model: **Gemini 3.5 Flash-Lite**, temperature 0, one run of all 500 prompts (150 questions × closed-book / RAG / oracle, plus 50 unanswerable). RAG uses the routed hybrid retriever, top-5 pages. Accuracy is scored deterministically on the 52 questions whose answer is a single number. Raw outputs are in `results/runs/`.
 
-| condition | numeric acc | citation hit | abstain on unanswerable | false abstain |
+| condition | numeric accuracy (n=52) | 95% CI | abstained on answerable questions | cited a gold page (when answering) |
 |---|---|---|---|---|
-| closed-book | _run notebook_ | – | – | |
-| RAG (routed, top-5) | | | – | |
-| oracle pages | | | – | |
-| unanswerable (year-shifted) | – | – | | – |
+| closed-book (no documents) | **17.3%** | 7.7–28.8% | 8.7% | – |
+| RAG (retrieved pages) | **50.0%** | 36.5–63.5% | 42.7% | 67.4% |
+| oracle (gold evidence pages) | **69.2%** | 55.8–80.8% | 16.0% | 99.2% |
+| unanswerable (year-shifted) | – | – | **abstained on 50 / 50** | – |
+
+Paired differences, resampling whole companies: RAG − closed-book **+32.7 pts** (CI +15.4 to +48.2); oracle − RAG **+19.2 pts** (CI +10.2 to +29.2).
+
+### What the generation results say
+
+1. **Without documents the model guesses.** It answered 50 of 52 numeric questions closed-book, and 41 of those answers were wrong (for example $1,756M for 3M's FY2018 capex; the filing says $1,577M). It almost never said it didn't know.
+2. **Retrieval closes most of the gap, and retrieval is the bottleneck.** RAG abstained on 64 answerable questions; in 46 of them the retrieved pages did not contain the evidence, so abstaining was the right call. Better page retrieval, not a better reader, is where the next gain is.
+3. **Abstention is well calibrated on missing periods but too cautious on judgment questions.** It refused all 50 questions about a year the filing cannot contain. Given the gold pages, it still abstained 24 times; 13 of those were judgment questions ("is operating margin a useful metric for AMEX?"). The prompt tells it to abstain when the pages don't *state* the answer, and it reads analyst judgments as not stated.
+4. **Fiscal-year labels trip it up.** Four of the oracle abstentions are Ulta Beauty questions about "FY2023", whose filing calls the same period "fiscal 2022" (the year ending January 2023). The model treated them as different years.
+5. **With the right pages, the remaining errors are arithmetic.** Most wrong oracle answers are multi-step calculations that come out close but wrong: days payable outstanding 97.47 vs 93.86, a 3-year average capex/revenue of 9.9% vs 7.9%.
+
+`python -m fingrounded.analyze_generation results/runs/<run>.jsonl --bench <financebench>` reproduces this breakdown.
 
 ## Reproduce
 
@@ -95,6 +107,7 @@ fingrounded/
   unanswerable.py    year-shifted control questions
   generate.py        LLM reader with citations + abstention, resumable
   score.py           numeric matcher, optional LLM judge, grounding + abstention metrics
+  analyze_generation.py  CIs, abstention causes and error list for a generation run
 ```
 
 ## Limitations
@@ -105,7 +118,8 @@ fingrounded/
 * **Page alignment.** Gold page numbers come from FinanceBench's own PDF extraction. PyMuPDF splits a few pages differently, which costs a small amount of recall for every method equally.
 * **Page hits are not answers.** Many questions need a calculation (DPO, capex/revenue), so retrieval hit@5 is an upper bound on what the reader can do, not answer accuracy.
 * **Year-shifted questions only move forward** (asked period ≥ filing year + 2). A backward shift would often still be answerable, because a 10-K includes two to three years of comparatives.
-* **The numeric matcher is lenient** about sign and units (×100, ×1000). Use the LLM judge for open-ended answers.
+* **The numeric matcher is lenient** about sign and units (×100, ×1000), and accepts an answer that equals the gold value at the gold value's own precision (FinanceBench stores some ratios rounded, e.g. ROA 0.01). Open-ended answers need the LLM judge, which has not been run yet.
+* **One model, one run.** The generation results come from a single model at temperature 0; numeric accuracy rests on 52 questions.
 
 ## Citation
 

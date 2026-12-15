@@ -57,7 +57,10 @@ def numeric_gold(gold: str) -> float | None:
     return nums[0][0] if len(nums) == 1 else None
 
 
-def numeric_match(gold: float, pred: str, tol: float = 0.01) -> bool:
+def numeric_match(gold: float, pred: str, tol: float = 0.01, gold_decimals: int | None = None) -> bool:
+    """True if any number in pred matches gold within 1% relative error, or equals gold
+    once rounded to the gold answer's own precision (FinanceBench rounds some answers,
+    e.g. an ROA of 1.46% is stored as 0.01)."""
     for v, _ in numbers(pred):
         for scale in (1, 100, 0.01, 1000, 0.001):
             c = abs(v) * scale  # sign is often stated in words ("decreased 0.3%")
@@ -66,7 +69,16 @@ def numeric_match(gold: float, pred: str, tol: float = 0.01) -> bool:
                     return True
             elif abs(c - abs(gold)) / abs(gold) <= tol:
                 return True
+            if gold_decimals is not None and round(c, gold_decimals) == round(abs(gold), gold_decimals):
+                return True
     return False
+
+
+def gold_decimals(gold: str) -> int | None:
+    m = re.search(r"\d[\d,]*(?:\.(\d+))?", gold)
+    if not m:
+        return None
+    return len(m.group(1)) if m.group(1) else 0
 
 
 JUDGE = """Reference answer: {gold}
@@ -112,7 +124,7 @@ def main() -> None:
             m["false_abstain"].append(float(abstained))
             g = numeric_gold(r["gold"])
             if g is not None:
-                m["numeric_acc"].append(float(not abstained and numeric_match(g, p["answer"])))
+                m["numeric_acc"].append(float(not abstained and numeric_match(g, p["answer"], gold_decimals=gold_decimals(r["gold"]))))
             if judge is not None and not abstained:
                 key = f"{r['condition']}|{r['qid']}"
                 if key not in cache:

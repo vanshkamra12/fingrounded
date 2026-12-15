@@ -1,0 +1,78 @@
+{
+  "closed-book": {
+    "parse_error": {
+      "mean": 0.0,
+      "n": 150
+    },
+    "false_abstain": {
+      "mean": 0.08666666666666667,
+      "n": 150
+    },
+    "numeric_acc": {
+      "mean": 0.17307692307692307,
+      "n": 52
+    }
+  },
+  "rag": {
+    "parse_error": {
+      "mean": 0.0,
+      "n": 150
+    },
+    "false_abstain": {
+      "mean": 0.4266666666666667,
+      "n": 150
+    },
+    "numeric_acc": {
+      "mean": 0.5,
+      "n": 52
+    },
+    "citation_hit": {
+      "mean": 0.6744186046511628,
+      "n": 86
+    },
+    "citation_precision": {
+      "mean": 0.5891472868217054,
+      "n": 86
+    },
+    "context_has_evidence": {
+      "mean": 0.7441860465116279,
+      "n": 86
+    }
+  },
+  "oracle": {
+    "parse_error": {
+      "mean": 0.0,
+      "n": 150
+    },
+    "false_abstain": {
+      "mean": 0.16,
+      "n": 150
+    },
+    "numeric_acc": {
+      "mean": 0.6923076923076923,
+      "n": 52
+    },
+    "citation_hit": {
+      "mean": 0.9920634920634921,
+      "n": 126
+    },
+    "citation_precision": {
+      "mean": 1.0,
+      "n": 125
+    },
+    "context_has_evidence": {
+      "mean": 1.0,
+      "n": 126
+    }
+  },
+  "unanswerable": {
+    "parse_error": {
+      "mean": 0.0,
+      "n": 50
+    },
+    "abstain_on_unanswerable": {
+      "mean": 1.0,
+      "n": 50
+    }
+  }
+}
